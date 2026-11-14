@@ -1,13 +1,13 @@
-# 工具契约目录（33 个）
+# 工具契约目录（38 个）
 
-> 快照时间：2026-10-06 · 与生产端点 `tools/list` 实时返回一致（可匿名查看）。
-> 🔑 = 成品类工具，首次调用前需先执行一次 `get_protocol_instructions`（72 小时内免重复握手）。
+> 快照时间：2026-11-14 · 与生产端点 `tools/list` 实时返回一致（可匿名查看）。
+> 🔑 = 成品类工具，首次调用前需先执行一次 `get_protocol_instructions`（24 小时内免重复握手）。
 
 ---
 
 ## `get_protocol_instructions`
 
-读取Agent接入总则（目录结构/文件命名/落盘存档/成品命名强制规范）。调用 fast_calc_excel 前必须先读（记录72小时内有效）。
+读取Agent接入总则（目录结构/文件命名/落盘存档/成品命名强制规范）。调用 fast_calc_excel 前必须先读（记录24小时内有效）。
 
 
 ---
@@ -24,7 +24,7 @@
 读取技能工作流指令模板：nlmodel=快速测算、estimate=投资估算、ppt=演示文稿、permitted_cost=准许成本定价、national_econ=国民经济评价、bond_review=专项债审查五模块、post_eval=后评价、provenance=数据溯源。
 
 **入参：**
-  - `skill` （必填） string · 枚举: nlmodel / estimate / ppt / permitted_cost / national_econ / feasibility_report / econ_report / national_report / bond_review / post_eval / provenance
+  - `skill` （必填） string · 枚举: nlmodel / estimate / ppt / permitted_cost / national_econ / feasibility_report / econ_report / national_report / bond_review / post_eval / provenance / ppt_native / bid_workflow
 
 ---
 
@@ -263,15 +263,19 @@ Word报告双管线：report_type=gongwen（默认）=通用公文格式，标�
 
 ## `run_model_check`
 
-报表勾稽体检：E/A/F/B/C/D六段73项勾稽校验（恒等式/跨表一致性/财务逻辑/表内构成/行业易错点/综合评价评级），秒级返回逐项结果（✅通过/⚠️提示/❌失败/ℹ️信息）。两种用法：①传 p_id(+stage) 按平台项目号定位自己的项目；②直接传 reports 对象（可子集，缺的报表自动标数据缺失）。无平台项目号时可先 fast_calc_reports 生成11张表再传入。交付前自检或向用户展示报表质量用。
+财务模型审计（深度版四合一）：input 传五类输入txt、p_id(+stage) 定位平台项目、或 draft_id 传本人测算草稿（曾调用 fast_calc 系工具自动保存，30天有效）——三选一，以同一套输入用全寿命财务模型重算11张报表作为真值，四合一输出①逐行差异比对（内部自洽但算错的问题在此现形；平台项目自动比对存量报表；传 reports=你的模型报表时逐行比对）②双粒度指标对比（月度 vs 年度口径 XIRR/DSCR/回收期——量化「按年测算」精度损失，实测资本金IRR差可达1个百分点）③勾稽体检78项（税费齐全度/留抵退税提醒等）④综合评价。reports 不能单独作为输入（无计算输入时请先 get_intake_template 获取标准模板组装五类）。计算约5-15秒，50积分。
 
 **入参：**
+  - `input` （可选） object
+      五类输入txt：文件名→全文（与 p_id/draft_id 三选一）
   - `p_id` （可选） string
-      E投项目号（纯数字，与 reports 二选一）
+      E投项目号（纯数字，与 input/draft_id 三选一）
+  - `draft_id` （可选） string
+      本人 files 草稿ID（曾调用 fast_calc 系工具自动保存，30天滚动有效，draft_manage 可查）：直接复用五类输入，与 input/p_id 三选一
   - `stage` （可选） string · 枚举: scheme_stage / contract_stage / operating_stage
       默认 scheme_stage
   - `reports` （可选） object
-      直接提交报表（与 p_id 二选一）：{E投标准报表文件名: 原生txt全文}，或 JSON {文件名:{行名:{年份:数值}}} / [[表头行],[数据行]...] 二维数组（financial_ratios 传 [{idx,name,m,a}] 列表），或 fast_calc_reports 返回的 tables 整包；可子集
+      可选比对基准：你的模型报表（E投标准11张格式，可子集），与引擎重算真值逐行比对；不能单独作为输入
 
 ---
 
@@ -490,5 +494,131 @@ Word报告双管线：report_type=gongwen（默认）=通用公文格式，标�
       关联运行id（可选，报错返回里的 rid）
   - `contact` （可选） string
       用户自愿留下的联系方式（可选）
+
+---
+
+---
+
+## `run_report_layout`
+
+专业报告排版：任意内容完整的Word基础稿（可研/经济评价/实施方案/绩效评价/后评价/审查报告等非公文类）→ 专业版式成稿.docx——封面（项目名/报告类型双行、超长均衡折行）+真目录（静态真实页码、可点击跳转）+标题序号归一+正文（仿宋四号/首行2字符/数字千分位）+表格全套规范（表头跨页重复/数据列右对齐/题注黑体居中）；11张E投横向附表自动识别保留并按年份分块续页（数字绝不换行、小计列同宽）。四要素必填：title（报告标题/项目名）/kind（文件类别）/org（编制单位）/date（编制日期）。table_captions 可选（题注清单；表格数≠题注数默认中止，用户明确同意后可 allow_no_caption=true）；外部稿件一级标题形态特殊时传 h1_pattern。默认返回72h下载短链（return_mode="base64" 可回退）。公文类请改用 generate_word_report(report_type=gongwen)。
+
+**入参：**
+  - `file_base64` （可选） string
+      基础稿docx全文base64（与file_url二选一）
+  - `file_url` （可选） string
+      基础稿http/https直链（服务器侧抓取，≤20MB；与file_base64二选一）
+  - `file_name` （可选） string
+      输出文件名（默认 {title}.docx）
+  - `title` （必填） string
+      报告标题/项目名（自带类别词尾缀时封面自动拆为 项目名+类别 双行）
+  - `kind` （必填） string
+      文件类别：实施方案/可行性研究报告/经济评价报告/绩效评价报告/后评价报告/审查报告等
+  - `org` （必填） string
+      编制单位
+  - `date` （必填） string
+      编制日期：2026-10 或 2026年10月
+  - `subtitle` （可选） string
+      封面副题，如（送审稿）
+  - `table_captions` （可选） array
+      表题注清单 ["表X-Y 名称",...]（统一渲染黑体12居中；表格数≠题注数默认中止）
+  - `allow_no_caption` （可选） boolean
+      仅当用户明确同意无题注时传 true
+  - `h1_pattern` （可选） string
+      一级标题正则适配（外部稿件标题形态非 第N章 时，如 ^[一二三四五六七八九十]+、）
+  - `return_mode` （可选） string · 枚举: base64 / url
+      成品交付方式：默认 url——72h下载短链；base64 可回退
+
+---
+
+## `skill_op_entry`
+
+运营阶段月度实际数据录入+偏差分析（2026-10-15 新增）：用户告知上月实际经营数据（收入/成本/利息/还本等），AI 调本工具录入并触发偏差分析。同月重复录入=覆盖修正。录入后自动对比预测值（来自项目报表），返回偏差报告+预警+趋势判断。参数：month=月份（YYYY-MM 必填）；revenue=当月收入（万元）；cost=当月成本含利息还本（万元）；interest=其中利息（万元，可选）；principal=其中还本（万元，可选）；other_in=其他流入（万元，可选）；other_out=其他流出（万元，可选）；note=备注（可选）；revenue_items=分项收入数组[{name,qty,price,amount}]（可选——量价分项，未显式给revenue时自动按分项汇总）；cost_items=分项成本数组[{name,amount}]（可选，同上）；receivables/payables/cash_balance=期末应收/应付/现金余额（万，可选——现金低于当月还本付息触发流动性预警）；budget_revenue/budget_cost=月度预算收入/成本（万，可选——年度预算双轨基准）；p_id=项目编号（数字，如 58，必填——用于定位项目报表做对比）；stage=阶段（scheme_stage/contract_stage，默认 contract_stage）。现金流量表自动映射（2026-11-02 固化）：用户传来实际现金流量表（Word/Excel/截图/粘贴文本）时，AI 直接按下表映射后调本工具，无需用户指定字段——「销售商品、提供劳务收到的现金」→revenue；「收到的其他与经营活动有关的现金」→other_in；「购买商品/接受劳务/职工薪酬/各项税费支付的现金」合计→cost；「偿付利息所支付的现金」→interest；「偿还债务所支付的现金」→principal；「分配股利、利润所支付的现金」及投资活动流出等其他流出→other_out；「期末现金及现金等价物余额」→cash_balance。现金流量表天然不含应收应付与预算数（可选字段，缺失不阻塞分析）；实际表为收付实现制，与预测基准（现金口径）天然同口径。数据源统一（2026-11-02）：录入成功后自动同步 E投 网站运营阶段 KPI 表（一处录入两处生效——网站表单页直接可见可结算）；若网站侧同月已有不同值将返回 conflicts 提示，经用户确认后可带 force=1 重录覆盖。
+
+**入参：**
+  - `month` （必填） string
+      月份 YYYY-MM，如 2027-01
+  - `p_id` （必填） string
+      E投项目编号（纯数字）
+  - `stage` （可选） string · 枚举: scheme_stage / contract_stage
+      阶段（默认 contract_stage）
+  - `revenue` （可选） number
+      当月收入（万元）
+  - `cost` （可选） number
+      当月成本（万元，不含利息还本）
+  - `interest` （可选） number
+      当月支付利息（万元）
+  - `principal` （可选） number
+      当月还本（万元）
+  - `dividend` （可选） number
+      投资人分红（万元，可选）——投资人视角偏差分析用（与网站表单同步通道对称）
+  - `other_in` （可选） number
+      其他现金流入（万元）
+  - `other_out` （可选） number
+      其他现金流出（万元）
+  - `revenue_items` （可选） array
+      分项收入数组[{name,qty,price,amount}]（可选）——量价分项；未显式给revenue时自动按分项求和
+  - `cost_items` （可选） array
+      分项成本数组[{name,amount}]（可选，同上自动汇总）
+  - `receivables` （可选） number
+      期末应收余额（万元，可选）
+  - `payables` （可选） number
+      期末应付余额（万元，可选）
+  - `cash_balance` （可选） number
+      期末现金存量（万元，可选）——现金低于当月还本付息触发流动性预警
+  - `budget_revenue` （可选） number
+      月度预算收入（万元，可选）——预算执行率双轨基准
+  - `budget_cost` （可选） number
+      月度预算成本（万元，可选）
+  - `note` （可选） string
+      备注（如：本月有一次大修）
+  - `reason` （可选） string
+      偏差原因（如：政府保底量未达标/市场需求下降/原材料涨价/设备故障维修/不可抗力等）——用户主动说明或AI追问后填写
+  - `responsible` （可选） string · 枚举: 政府方 / 社会资本方 / 运营商 / 不可抗力 / 双方共同
+      责任主体——根据偏差原因归属：政府原因→政府方，运营成本原因→运营商，市场原因→双方共同，自然灾害→不可抗力
+  - `dev_type` （可选） string · 枚举: 永久 / 时间 / 未定
+      偏差性质（2026-11-03 阶段 3）：永久=不可逆偏差（调价未执行/需求下降，影响全期预测）；时间=时点性偏差（补贴延迟到账/回款时点差，后续月自然转回）；未定=暂估待判（默认；确认性质后同月覆盖重录即可改判）
+
+---
+
+## `skill_op_import`
+
+运营数据Excel批量导入（2026-10-27 P2新增）：用户上传财务月报Excel（.xlsx）一次性导入多月运营数据并触发偏差分析。列名自动识别：月份（必需）+收入/成本/利息/还本/其他流入/其他流出/分红/期末现金/应收/应付/预算收入/预算成本/备注（可选）。同月=覆盖更新。用户说「导入运营数据/批量导月报/上传运营Excel」时调本工具。参数：p_id=项目编号（必填）；file_name=文件名（必填）；file_base64=Excel的base64（必填）；stage=阶段（默认 contract_stage）。
+
+**入参：**
+  - `p_id` （必填） string
+      E投项目编号（纯数字）
+  - `file_name` （必填） string
+      Excel文件名（.xlsx）
+  - `file_base64` （必填） string
+      Excel文件base64（≤15MB）
+  - `stage` （可选） string · 枚举: scheme_stage / contract_stage
+      阶段（默认 contract_stage）
+
+---
+
+## `skill_op_settle`
+
+运营月度结算（2026-11-02 阶段2·数据源统一）：触发 E投 网站结算——目标指标滚动更新（IRR/NPV 按月重算）+AI判定依据（连续损失跟踪）+运营报表落盘。用户说「结算 X 月」「结账」时调本工具。前置：该月数据已录入（对话/Excel/网站表单均可）。参数：p_id（必填）；month=YYYY-MM（必填）；complete=strict|zero（默认strict——缺行返回清单引导补录；zero=补齐缺行按0结算——驾驶舱未录字段视为0）。结算成功返回该月目标指标（target_irr/npv 等）。
+
+**入参：**
+  - `p_id` （必填） string
+      E投项目编号（纯数字）
+  - `month` （必填） string
+      结算月份 YYYY-MM
+  - `complete` （可选） string · 枚举: strict / zero
+      strict=缺行引导补录（默认）；zero=缺行按0结算
+
+---
+
+## `skill_op_dashboard`
+
+运营阶段动态监测看板（2026-10-15 新增）：查看项目当前运营状态——已录入月数、收入/成本偏差、趋势判断（改善/稳定/恶化）、预警列表（含连续同向趋势/复合恶化/流动性增强预警）、逐月明细、YTD年度累计口径对比（季节性免疫）、DSCR月度偿债备付率（<1.0严重/1.0~1.2关注）。用户说「看看运营情况」「项目运营怎么样了」时调本工具。数据源统一（2026-11-02）：分析前自动拉取 E投 网站表单已录月度数据合并——网站/对话双通道录入互认，一个月不漏。参数：p_id=项目编号（必填）；stage=阶段（默认 contract_stage）。
+
+**入参：**
+  - `p_id` （必填） string
+      E投项目编号（纯数字）
+  - `stage` （可选） string · 枚举: scheme_stage / contract_stage
+      阶段（默认 contract_stage）
 
 ---

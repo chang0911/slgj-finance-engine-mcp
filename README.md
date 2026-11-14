@@ -9,7 +9,7 @@
 [![MCP](https://img.shields.io/badge/MCP-Remote%20Server-0f8a4d)](https://modelcontextprotocol.io)
 [![Protocol](https://img.shields.io/badge/protocol-streamableHttp-blue)]()
 [![Auth](https://img.shields.io/badge/auth-Bearer%20Token-orange)]()
-[![Tools](https://img.shields.io/badge/tools-23-9333ea)]()
+[![Tools](https://img.shields.io/badge/tools-38-9333ea)]()
 
 [官网](https://www.slgj.cn) · [用户接入说明](docs/onboarding.md) · [工具契约目录](docs/tool-catalog.md) · [令牌获取](https://www.slgj.cn/#/payment/mcp_access)
 
@@ -30,12 +30,12 @@
 | 类别 | 工具 | 说明 |
 |---|---|---|
 | 接入门禁 | `get_protocol_instructions` | 接入总则（目录结构 / 文件命名 / 成品规范） |
-| | `get_skill_instructions` | 技能工作流指令模板（测算 / 估算 / 演示 / 定价 / 报告 / 专项债审查 / 后评价 / 数据溯源等 11 类） |
+| | `get_skill_instructions` | 技能工作流指令模板（测算 / 估算 / 演示 / 定价 / 报告 / 专项债审查 / 后评价 / 数据溯源 / 原生 PPT / 标书工作流等 13 类） |
 | 测算 | `fast_calc_reports` | 五类输入 → 11 张报表 + 指标 + IRR/MIRR 诊断 + 资金缺口（JSON 取数） |
 | | `fast_calc_excel` 🔑 | 12 表全公式 Excel（E投口径 + 勾稽自检页），72h 下载短链 |
 | | `run_delivery_bundle` 🔑 | 一键四件套：Excel + 看板 + 敏感性 + 可选 Word（25-30s） |
 | | `fast_calc_solve` | 指标反算：给定目标值（如全投资税后 IRR=8%），秒级反推收入 / 成本 / 建设投资调整幅度 |
-| 分析与体检 | `run_model_check` | 报表勾稽体检：E/A/F/B/C/D 六段 73 项校验 |
+| 分析与体检 | `run_model_check` | 财务模型审计（深度版四合一）：引擎重算真值+双粒度+逐行差异+78项勾稽（input/p_id/draft_id 三选一），50积分 |
 | | `run_revenue_review` | 收入费用合理性审查：R/C/X 三模块 16 项 |
 | | `run_uncertainty` 🔑 | 敏感性 / 情景 / 蒙特卡洛 + 总报告 |
 | | `run_bond_review` 🔑 | 专项债融资收益平衡精算：覆盖倍数（毛/净/申报/资本金/组合融资）+ 分年平衡表；五模块审查流程见 get_skill_instructions |
@@ -49,7 +49,9 @@
 | | `estimate_excel` 🔑 | 投资估算：估算 JSON → 三表全公式 Excel |
 | | `estimate_etou_json` 🔑 | 估算转 E投 格式 `construction_data.json` |
 | | `permitted_cost_excel` 🔑 | 准许成本 + 合理收益定价全公式 Excel |
-| | `run_national_econ` | 国民经济评价：ENPV / EIRR / BCR + 可行判定 + 敏感性 |
+| | `run_national_econ` | 国民经济经济评价：ENPV / EIRR / BCR + 可行判定 + 敏感性 |
+| 运营阶段 | `skill_op_entry` / `skill_op_import` | 运营月度实际数据录入（对话 / Excel 批量导入）+ 偏差分析 |
+| | `skill_op_settle` / `skill_op_dashboard` | 运营月度结算（指标滚动重算）+ 动态监测看板（趋势 / 预警） |
 | 用量与反馈 | `query_usage` | 查询自己当月调用量 / 流量 / 耗时统计 |
 | | `submit_feedback` | 用户反馈直达平台 |
 
@@ -83,7 +85,7 @@
 - 鉴权：请求头 Authorization: Bearer <我的令牌>（令牌我稍后提供，若你已看到请直接用）
 
 请按你所在环境自行选择接入方式（写入 mcp.json / claude mcp add / MCP 设置界面添加均可），
-连接后调用 tools/list 验证（应返回 34 个工具），再调用一次 get_protocol_instructions 阅读
+连接后调用 tools/list 验证（应返回 38 个工具），再调用一次 get_protocol_instructions 阅读
 接入总则（72 小时内免重复）。完成后告诉我已接入的工具数量，然后等我发项目数据开始测算。
 ```
 
