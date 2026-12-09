@@ -1,6 +1,6 @@
-# 工具契约目录（38 个）
+# 工具契约目录（39 个）
 
-> 快照时间：2026-11-14 · 与生产端点 `tools/list` 实时返回一致（可匿名查看）。
+> 快照时间：2026-12-09 · 与生产端点 `tools/list` 实时返回一致（可匿名查看）。
 > 🔑 = 成品类工具，首次调用前需先执行一次 `get_protocol_instructions`（24 小时内免重复握手）。
 
 ---
@@ -330,6 +330,20 @@ Word报告双管线：report_type=gongwen（默认）=通用公文格式，标�
 **入参：**
   - `url` （必填） string · 要抓取的网页 URL（http/https）
   - `max_chars` （可选） integer · 最大返回字符数（默认 30000，上限 50000）
+
+---
+
+## `tavily_search`
+
+联网搜索（平台搜索服务，当前 10 积分/次）：查政策法规、行业数据、市场行情、新闻动态等时效性信息。查新闻、新政、最新数据时建议限定 time_range；返回标题、链接、摘要。需要网页全文时请另行打开链接读取。
+
+**入参：**
+  - `query` （必填） string · 搜索词，一句话写清要查什么（不超过 400 字）
+  - `time_range` （可选） string · 枚举: day / week / month / year · 时间范围，查最新动态时建议限定
+  - `topic` （可选） string · 枚举: general / news / finance · 默认 general；新闻类用 news，金融财经用 finance
+  - `max_results` （可选） integer · 返回条数，默认 5，最多 8
+  - `include_domains` （可选） array · 只搜这些域名，如 ["gov.cn"]
+  - `exclude_domains` （可选） array · 排除这些域名
 
 ---
 
