@@ -1,6 +1,7 @@
 # 工具契约目录（39 个）
 
-> 快照时间：2026-12-09 · 与生产端点 `tools/list` 实时返回一致（可匿名查看）。
+> 快照时间：2026-12-10 · 与生产端点 `tools/list` 实时返回一致（可匿名查看）。
+> 2026-12-10 起：各工具说明为要点版，与生产 `tools/list` 一致；字段映射、返回结构、分批与超时等流程性说明移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 > 🔑 = 成品类工具，首次调用前需先执行一次 `get_protocol_instructions`（24 小时内免重复握手）。
 
 ---
@@ -14,23 +15,27 @@
 
 ## `get_intake_template`
 
-结构化采集问卷模板（2026-09-17 二期）：6节字段清单（基础信息/建设/建设规模/收入/费用/融资），每字段标注必填级别（🔴缺失即INTAKE_INCOMPLETE、🟡有默认值并记入assumptions账本）、类型、单位、默认值与业务解释。宿主模型可渲染成采集表单/固定问卷——用户填完的结构天然即为合规 intake JSON，直接提交 fast_calc_reports/fast_calc_excel/run_delivery_bundle 等的 intake 参数。含草稿迭代（draft_id+patch）与字段级置信度包裹协议说明。
+结构化采集问卷模板：六节字段清单，逐字段标注必填级别、类型、单位、默认值与业务解释。用户填完的结构即合规 intake JSON，可直接提交测算类工具；含草稿迭代与字段级置信度协议。
+
+> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
 
 ---
 
 ## `get_skill_instructions`
 
-读取技能工作流指令模板：nlmodel=快速测算、estimate=投资估算、ppt=演示文稿、permitted_cost=准许成本定价、national_econ=国民经济评价、bond_review=专项债审查五模块、post_eval=后评价、provenance=数据溯源。
+读取技能工作流指令模板：nlmodel=快速测算、estimate=投资估算、ppt=演示文稿、permitted_cost=准许成本定价、national_econ=国民经济评价、feasibility_report=可研报告出稿、econ_report=经济评价报告出稿、national_report=国民经济评价报告出稿、bond_review=专项债审查五模块、post_eval=后评价、provenance=数据溯源、ppt_native=原生PPT工作流、bid_workflow=投标文件编制、tool_notes=各工具的流程性细则（字段映射、返回结构、分批与超时建议）。
 
 **入参：**
-  - `skill` （必填） string · 枚举: nlmodel / estimate / ppt / permitted_cost / national_econ / feasibility_report / econ_report / national_report / bond_review / post_eval / provenance / ppt_native / bid_workflow
+  - `skill` （必填） string · 枚举: nlmodel / estimate / ppt / permitted_cost / national_econ / feasibility_report / econ_report / national_report / bond_review / post_eval / provenance / ppt_native / bid_workflow / tool_notes
 
 ---
 
 ## `fast_calc_reports`
 
-财务测算：5类输入txt 或 intake 结构化JSON → 16键JSON（11张报表+指标+IRR/MIRR诊断+资金缺口）。两种入参二选一：files（5类txt全文，适合已按模板生成的会话）或 intake（结构化宽进：字段中英文别名/万元-元-亿元/年月粒度/百分比小数均宽容，系统自动归一化+行业默认值兑底；关键数据缺失返回 INTAKE_INCOMPLETE+gaps 问话清单，按清单向用户补问即可；默认值代入清单在返回 assumptions，交付时须向用户说明；dry_run=true 只校验不出表，适合分步采集中途预检）。_meta.years=年份轴；financial_ratios=行清单[序号,指标名,月口径,年口径]；其余报表=年度矩阵{行名:{年份:数值}}。整体约50~60KB，若客户端响应上限50KB会被截断（尾部表丢失）：可传 tables="表名1,表名2" 分批拉取（省流且截断自检），完整表名清单=invest_exp_fundraising/debt_repayment_schedule/cost_expense_stat/revenue_stat/tax_stat/profit_distribution_stat/cash_flow_stat/balance_sheet/project_invest_cash_flow/investor_cash_flow/financial_ratios；返回JSON末位 complete:true=完整，缺失即被截断（重拉或分批）。数字必须原样引用，禁止自行换算。irr_health/warnings 提示 IRR 未收敛失灵时，以年口径 IRR 与修正后 MIRR 为主判据。
+财务测算：五类输入 txt（files）或 intake JSON 进，16 键 JSON 出（11 张报表、指标、IRR/MIRR 诊断、资金缺口）。返回约 50~60KB，被截断时用 tables 分批拉取；数字必须原样引用，禁止自行换算。前置：先读 get_protocol_instructions。intake 用法、表名清单与返回结构见 get_skill_instructions(skill=tool_notes)。
+
+> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
 **入参：**
   - `files` （可选） object
@@ -52,7 +57,9 @@
 
 ## `fast_calc_excel` 🔑
 
-快速测算成品：5类txt 或 intake 结构化JSON → 12表全公式Excel（E投口径）。11张E投口径财务报表的唯一出品工具（成品说明页含出品标识与运行号可验真）；estimate_excel 产出的是投资估算表、不是财务报表成品，请勿混标。入参 files 与 intake 二选一：intake=结构化宽进（字段别名/单位/粒度宽容，自动归一化+默认值兑底，返回 assumptions 默认值清单与 remaining_questions 建议确认项；关键数据缺失返回 INTAKE_INCOMPLETE+gaps 问话清单；dry_run=true 只校验不出表）。默认返回72h下载短链（file.url，防大文件撑爆上下文），return_mode="base64" 可回退（超10万字符自动降级短链）。前置：需先调 get_protocol_instructions。
+快速测算成品：五类 txt 或 intake JSON → 12 表全公式 Excel，是 11 张财务报表的唯一出品工具（投资估算表请用 estimate_excel）。默认返回 72 小时下载短链。前置：先读 get_protocol_instructions。intake 用法与返回字段见 get_skill_instructions(skill=tool_notes)。
+
+> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
 **入参：**
   - `files` （可选） object
@@ -72,7 +79,9 @@
 
 ## `run_delivery_bundle` 🔑
 
-一键交付流水线（推荐给外部Agent）：5类输入txt 或 intake 结构化JSON → Excel(12表)+财务看板+敏感性分析(quick≈20s)+可选Word报告，成品全部72h短链。耗时25-30s（含word≈28s），建议客户端超时≥60s。单件失败不中断：部分成功时 partial_success=true 且成功件短链照常可用——请按 files[] 引导下载、按 errors[] 修正后单独重跑，勿向用户表述为「全部失败」。report 提供合规结构（econ 6章/feasibility 8章标准目录+免责句）时追加 Word。前置：需先调 get_protocol_instructions。
+一键交付：五类 txt 或 intake JSON → Excel（12 表）+ 财务看板 + 敏感性分析，可选 Word 报告，成品均为 72 小时短链。耗时 25~30 秒，客户端超时不低于 60 秒。部分成功时 partial_success=true，按 files[] 引导下载、按 errors[] 修正后单独重跑，不要表述为全部失败。前置：先读 get_protocol_instructions。
+
+> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
 **入参：**
   - `files` （必填，或改传 draft_id） object
@@ -92,7 +101,9 @@
 
 ## `generate_dashboard`
 
-财务看板（动态资金流演绎+双口径动态偿债能力分析）→ 单文件HTML（支持 intake 结构化JSON替代 input 五类txt）（约1.1MB，侧边栏导航：总览/动态资金流演绎/敏感性热力/双口径动态偿债能力，ECharts内联可离线查看），返回 file_base64（约1.1MB大文件，默认返回72h下载短链（return_mode="base64" 可回退））。两种用法二选一：①推荐 input 传完整五类输入（project_basic_info/construction_data/revenue_data/cost_data/financing_data 的 .txt），由平台引擎计算标准11张报表（与平台后续分析同源同口径，勿自行拼装报表）；②reports 传E投原生导出的11张标准报表txt+input附 project_basic_info.txt（自行拼装的精简表会被守门拦截）。
+财务看板（动态资金流演绎与双口径动态偿债能力分析），输出单文件 HTML，约 1.1MB，默认返回 72 小时下载短链。输入二选一：input 传完整五类 txt（推荐，由平台计算标准报表），或 reports 传 E 投原生 11 张报表。细则见 get_skill_instructions(skill=tool_notes)。
+
+> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
 **入参：**
   - `reports` （可选） object
@@ -108,7 +119,9 @@
 
 ## `generate_word_report`
 
-Word报告双管线：report_type=gongwen（默认）=通用公文格式，标题+内容块数组；report_type=feasibility/econ=可研/经济评价报告；report_type=national=国民经济评价专项报告（10章标准目录+national_data{benefits,costs,rate}与 run_national_econ 输入同构，附表自动组装）——平台可研技能标准（正文四号字、封面、目录、11张附表自动组装、图表标准渲染；专业版60-75页/简版30-40页），传 report+charts，附表数据源三选一 p_id/files（五类输入，推荐——引擎直算标准11张全年份轴）/reports。**章目录与标准硬校验**（可研8章/经济评价6章，名称顺序不可改，不符拒收并返回标准目录）；正文数字自动与引擎值域比对（number_audit.unmatched 清单=疑似换算/编造，须改回引擎原值）；**数字占位符（推荐）**：{{章节.键.年份}} 由系统从引擎值直灌（键名=get_chapter_data 各章 data 键，chapter=list 查清单），数字零漂移。默认返回72h下载短链（return_mode="base64" 可回退）。gongwen 模式 content_blocks 每块：标题/正文 {"type":"heading1|heading2|heading3|body","text":"..."}；说明行 {"type":"info","label":"口径","value":"万元"}（或 {"type":"info","text":"..."}）；表格 {"type":"table","headers":["列1","列2"],"rows":[["a","b"]]}（也接受 header/columns 别名、[[表头行],[数据行]...] 整体二维数组、竖线分隔文本）。
+生成 Word 报告，默认返回 72 小时下载短链。report_type：gongwen（默认，公文，传 content_blocks）、feasibility/econ（可研、经济评价，章节目录硬校验）、national（国民经济评价）。封面 org 编制单位必传且须向用户确认，禁止臆测。内容块格式、数字占位符与校验规则见 get_skill_instructions(skill=tool_notes)。
+
+> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
 **入参：**
   - `files` （可选） object
@@ -140,7 +153,9 @@ Word报告双管线：report_type=gongwen（默认）=通用公文格式，标�
 
 ## `estimate_excel` 🔑
 
-投资估算：估算数据JSON → 三表Excel（估算表/汇总/技术经济指标，全公式）——注意：这是投资估算表，不是财务报表；需要11张E投口径财务报表请改用 fast_calc_excel。返回 file_base64（默认返回72h下载短链，return_mode="base64" 可回退）。格式规范先看 get_skill_instructions(skill=estimate)。前置：需先调 get_protocol_instructions。
+投资估算：估算数据 JSON → 三表全公式 Excel。这是投资估算表，不是财务报表；要 11 张财务报表请用 fast_calc_excel。格式先看 get_skill_instructions(skill=estimate)。前置：先读 get_protocol_instructions。
+
+> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
 **入参：**
   - `estimate` （必填） object
@@ -185,7 +200,9 @@ Word报告双管线：report_type=gongwen（默认）=通用公文格式，标�
 
 ## `permitted_cost_excel` 🔑
 
-准许成本加合理收益定价：定价数据JSON → 全公式Excel（主表+固定资产+无形资产+有效资产+运营维护费+准许收益+趋势/敏感性，补贴模式含对外收入+政府补贴定价）。返回 file_base64（默认返回72h下载短链，return_mode="base64" 可回退）。数据收集五步与schema先看 get_skill_instructions(skill=permitted_cost)。前置：需先调 get_protocol_instructions。
+准许成本加合理收益定价：定价数据 JSON → 全公式 Excel，默认返回 72 小时下载短链。数据收集步骤与格式先看 get_skill_instructions(skill=permitted_cost)。前置：先读 get_protocol_instructions。
+
+> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
 **入参：**
   - `data` （必填） object
@@ -199,7 +216,9 @@ Word报告双管线：report_type=gongwen（默认）=通用公文格式，标�
 
 ## `generate_ppt_html` 🔑
 
-演示文稿封装：内容HTML → 自包含HTML（Plotly.js内联，离线可用）。先用 ppt_extract_data 取数并撰写内容，再调本工具出成品（成品常达2~4MB，默认返回72h下载短链（return_mode="base64" 可回退））。HTML结构要求先看 get_skill_instructions(skill=ppt)。前置：需先调 get_protocol_instructions。
+演示文稿封装：内容 HTML → 自包含 HTML（Plotly 内联，离线可用，约 2~4MB，默认返回短链）。先用 ppt_extract_data 取数并写好内容再调用。结构要求见 get_skill_instructions(skill=ppt)。
+
+> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
 **入参：**
   - `content_html` （必填） string
@@ -213,7 +232,9 @@ Word报告双管线：report_type=gongwen（默认）=通用公文格式，标�
 
 ## `generate_pptx`
 
-原生 PPT 文稿导出（可编辑 .pptx，PowerPoint/WPS 可开）：宿主 AI 按 ppt_native 工作流逐页设计 SVG 页面后提交本工具——平台侧质检（非阻断）+ SVG→PPTX 确定性导出。AI 创作（页面设计/文案/图表）在宿主完成，导出引擎在平台。页面设计规范、串行工作流与 spec 纪律见 `get_skill_instructions(skill=ppt_native)`。
+原生 PPT 导出：宿主 AI 按 ppt_native 工作流逐页设计 SVG 页面后提交，平台质检并确定性导出为可编辑 .pptx。推荐 return_mode=url；页面多时耗时 1~3 分钟，客户端超时不低于 300 秒；禁止脚本化批量生成 SVG。工作流见 get_skill_instructions(skill=ppt_native)。
+
+> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
 **入参：**
   - `pages` （必填） object · `{slide_01.svg: "<svg…>"}`：键=文件名（按放映顺序排序），值=完整 SVG 文档（画布尺寸按 format：ppt169=1280×720）
@@ -242,7 +263,9 @@ Word报告双管线：report_type=gongwen（默认）=通用公文格式，标�
 
 ## `run_uncertainty` 🔑
 
-不确定性分析：引擎真算敏感性/情景/蒙特卡洛+总报告（支持 intake 结构化JSON替代 files）。两种用法：①p_id(+stage) 定位自己的平台项目，交付物落盘用户工作区并返回文件清单；②files 直传5类输入txt（无平台项目号场景，可由 fast_calc_reports 造数闭环产出），成品入平台文件库返回72h下载短链清单（url 可直接交给用户浏览器下载）。不回base64。耗时1~3分钟，超时设≥300秒。前置：需先调 get_protocol_instructions。
+不确定性分析：敏感性、情景、蒙特卡洛与总报告（引擎精算）。输入二选一：p_id 定位平台项目，或 files 直传五类 txt。全模式约 1~6 分钟，建议声明 client_timeout；quick=true 约 45~90 秒。前置：先读 get_protocol_instructions。参数与耗时说明见 get_skill_instructions(skill=tool_notes)。
+
+> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
 **入参：**
   - `p_id` （可选） string
@@ -263,7 +286,9 @@ Word报告双管线：report_type=gongwen（默认）=通用公文格式，标�
 
 ## `run_model_check`
 
-财务模型审计（深度版四合一）：input 传五类输入txt、p_id(+stage) 定位平台项目、或 draft_id 传本人测算草稿（曾调用 fast_calc 系工具自动保存，30天有效）——三选一，以同一套输入用全寿命财务模型重算11张报表作为真值，四合一输出①逐行差异比对（内部自洽但算错的问题在此现形；平台项目自动比对存量报表；传 reports=你的模型报表时逐行比对）②双粒度指标对比（月度 vs 年度口径 XIRR/DSCR/回收期——量化「按年测算」精度损失，实测资本金IRR差可达1个百分点）③勾稽体检78项（税费齐全度/留抵退税提醒等）④综合评价。reports 不能单独作为输入（无计算输入时请先 get_intake_template 获取标准模板组装五类）。计算约5-15秒，50积分。
+财务模型审计（深度版四合一）：输入三选一，input_path/reports_path 传本人工作区路径（先把 txt 落盘，不要全文内联）、input 传五类 txt、p_id(+stage) 或 draft_id；以全寿命财务模型重算结果为真值，输出逐行差异、双粒度指标对比、勾稽体检与综合评价。平台会话请直接以本工具名调用，不要经 tool_call 包装器代调。约 5~15 秒，50 积分。
+
+> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
 **入参：**
   - `input` （可选） object
@@ -281,7 +306,9 @@ Word报告双管线：report_type=gongwen（默认）=通用公文格式，标�
 
 ## `check_benchmark`
 
-行业基准校验（录入数据质量防线）：关键参数 vs 行业常识量级区间（单方投资/运营成本/服务费单价/资本金IRR等）+ 政策红线（资本金比例/折旧年限/税率/负荷率）。判定 OK / SUSPECT（区间外但同量级）/ ABNORMAL（差一个量级，疑似单位错误或漏零）。在数据进引擎**之前**校验录入质量，或在测算后对指标做合理性雷达。industry 传行业名（未匹配时返回支持清单）。
+行业基准校验：关键参数对比行业常识区间与政策红线，判定 OK、SUSPECT 或 ABNORMAL。用于数据进引擎之前校验录入质量，或测算后检查指标合理性。industry 传行业名（未匹配时返回支持清单），params 传 {指标键:数值}。指标键清单见 get_skill_instructions(skill=tool_notes)。
+
+> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
 **入参：**
   - `industry` （必填） string · 枚举: 污水处理 / 供水 / 垃圾焚烧发电 / 高速公路 / 市政道路 / 光伏电站 / 陆上风电 / 学校建筑 / 医院建筑 / 产业园标准厂房 / 养老机构 / 火力发电（支持常见别名）
@@ -291,7 +318,9 @@ Word报告双管线：report_type=gongwen（默认）=通用公文格式，标�
 
 ## `get_chapter_data`
 
-报告章节取数：可研报告(feasibility,8章)或经济评价报告(econ,6章)按章节返回结构化数据+写作要点，供撰写后走 generate_word_report 出稿。chapter=list 先看目录；数据源 p_id(+stage) 或 reports 对象（无平台项目号时可先 fast_calc_reports 生成11张表再传入）。数字一律引用返回值。模板先看 get_skill_instructions(skill=feasibility_report|econ_report)。 各章返回的 data 键可作 generate_word_report 段落占位符 {{章节.键[.年份|.total]}}（比率可|pct）——数字由系统直灌，推荐用。
+报告章节取数：按章节返回可研（8 章）或经济评价（6 章）报告的结构化数据与写作要点，chapter=list 先看目录。数据源 p_id(+stage) 或 reports。数字一律引用返回值。模板见 get_skill_instructions(skill=feasibility_report 或 econ_report)；占位符写法见 tool_notes。
+
+> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
 **入参：**
   - `report_type` （必填） string · 枚举: feasibility / econ
@@ -359,7 +388,9 @@ Word报告双管线：report_type=gongwen（默认）=通用公文格式，标�
 
 ## `fast_calc_solve`
 
-指标反算（秒级，二分法+引擎精算）：给定5类输入txt与目标指标值（如全投资税后IRR=8%），反推收入/成本/建设投资的调整幅度。杠杆（knob）：revenue_pct 收入整体±% / cost_pct 成本整体±% / invest_pct 建设投资±%（含税金额+进度款同步等比+闭合守卫）。目标（target）：irr_all_post/irr_all_pre/irr_cap_post/irr_cap_pre/irr_inv_pre/payback/dpayback/npv_all_post/npv_all_pre/npv_cap_post/npv_cap_pre/npv_inv_pre/npvr/pi（14项，IRR%/NPV万元/回收期月同报表原生口径）。want：down（默认，降到目标）/up（升到目标）。建议先用 fast_calc_reports 查看基准值再反算。返回语义：ok=true+nochange=true=已达标无需调整（见 msg）；ok=false+reason=range=探索范围内无解（message 含当前值→可达极限值，应如实告知用户并建议换杠杆或结构性调整）；k 逼近±90%/+300% 边界时 note 附⚠️边界警告（返回边界最优解而非精确达标解）。
+指标反算（秒级）：给定五类输入与目标指标值，反推收入、成本或建设投资的整体调整幅度。建议先用 fast_calc_reports 查基准值；无解或触及边界时如实告知并建议换杠杆。杠杆、目标取值与返回语义见 get_skill_instructions(skill=tool_notes)。
+
+> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
 **入参：**
   - `files` （必填，或改传 draft_id） object
@@ -402,7 +433,9 @@ Word报告双管线：report_type=gongwen（默认）=通用公文格式，标�
 
 ## `run_debt_calculator`
 
-借款还本付息计算器：任意单笔或多笔借款的逐期还本付息计划测算（公式口径与丝路E投引擎逐字一致、24项目对账≤0.01万）。能干的事：①十一种还款方式——按月/季/年等额本息、按月/季/年等额本金、先息后本、到期一次还本付息、按季付息按年还本（项目长贷）、气球贷（开发贷）、自由计划（逐期还本自定）；②分段还款方式（前若干年一种后换一种，银行重组语义）与分段利率（LPR重定价语义）；③宽限期、多笔借款组合合计、逾期罚息/复利模拟；④双计息口径——默认月对月（E投引擎口径），可选银行算息到日（day_count=act/360|act/365，还款日对日顺延、利息按实际天数，与银行App一致）。输出每笔月度明细+年度汇总+合计+期末清零自检。长周期借款月度明细较大，只需年度汇总可传 yearly_only=true 省流。单位万元。结果仅供参考，不构成投融资建议。
+借款还本付息计算器：单笔或多笔借款的逐期还本付息计划，支持十一种还款方式、分段还款与分段利率、宽限期、罚息。默认月对月口径，可选银行算息到日。输出月度明细与年度汇总，单位万元；只需年度汇总可传 yearly_only。还款方式取值见 get_skill_instructions(skill=tool_notes)。
+
+> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
 **入参：**
   - `loans` （必填） array
@@ -416,7 +449,9 @@ Word报告双管线：report_type=gongwen（默认）=通用公文格式，标�
 
 ## `run_bond_review` 🔑
 
-专项债融资收益平衡精算（2026-09-24 上线）：bonds 批次 + 五类输入（引擎直算标准报表，推荐）或 E投原生报表 → 覆盖倍数（毛收益/净付现/申报口径/资本金批次/组合融资）+ 分年平衡表 + 累计结余最低点 + 风险提示。批次要素（金额/发行年份/期限/票面利率/还本方式/资金用途 debt债务性|capital资本金）必须先向用户确认后传入，缺项反问不假设；资本金批次建议配 adjust 增列政府性基金收入；组合融资传 market_loan_from_reports=true（须确认报表贷款未重复包含申报批次）。当地覆盖倍数要求用户给不出时用默认 1.10 并在结论注明。完整五模块审查（投向合规/收益来源合法性/期限要素/审计高频问题对照）流程见 get_skill_instructions(skill=bond_review)。覆盖倍数与分年平衡为脚本精算，数字一律引用返回原文、禁止心算。
+专项债融资收益平衡精算：输出覆盖倍数、分年平衡表、累计结余最低点与风险提示。批次要素（金额、发行年份、期限、利率、还本方式、资金用途）必须先向用户确认后传入，缺项反问。覆盖倍数为脚本精算，数字一律引用返回原文、禁止心算。五模块审查流程见 get_skill_instructions(skill=bond_review)，参数与调整项见 tool_notes。
+
+> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
 **入参：**
   - `bonds` （必填） array
@@ -436,7 +471,9 @@ Word报告双管线：report_type=gongwen（默认）=通用公文格式，标�
 
 ## `bid_parse`
 
-投标文件编制·上传解析：招标文件（PDF/DOCX/TXT，1~5 个，含补遗书）→ 平台解析（含扫描件 OCR 兜底）+ 按解析规范提取七模块摘要确认单（项目基本信息/采购方式与评审方法/格式要求/评分标准原文摘录/资格要求/否决项与实质性要求/特殊要求）+ bid_id 草稿锚点（30 天滚动有效）。uncertain 清单=AI 不可确认需向用户核实的问题（公司信息/报价等必须问，不得编造）。多轮修订走 bid_patch。
+投标文件编制·上传解析：上传招标文件（PDF/DOCX/TXT，1~5 个，含补遗书），平台解析并提取七模块摘要确认单，返回 bid_id（30 天有效）与 uncertain 清单；清单中的问题必须向用户核实，不得编造。耗时 30 秒到 3 分钟，客户端超时不低于 240 秒。完整工作流见 get_skill_instructions(skill=bid_workflow)。
+
+> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
 **入参：**
   - `files` （必填） array · [{name, base64}] 招标文件原件（pdf/docx/txt/md，单个≤15MB）
@@ -483,7 +520,9 @@ Word报告双管线：report_type=gongwen（默认）=通用公文格式，标�
 
 ## `draft_manage`
 
-输入草稿管理（2026-09-23 新增）：files 类调用（`fast_calc_reports` / `fast_calc_excel` / `fast_calc_solve` / `run_delivery_bundle` / `generate_dashboard` 五类直算）成功后**自动保存输入草稿**并在返回体附 `draft_id` + `draft_note`（30 天滚动有效，每次使用自动续期）。本工具是「数据可控」承诺的闭环入口。
+输入草稿管理：测算类工具成功后自动保存输入草稿并返回 draft_id（30 天有效，使用自动续期）。list 列出、delete 删除、export 打包导出；下次测算只需 draft_id 加变化的文件。
+
+> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
 **入参：**
   - `action` （必填） string · 枚举: list / delete / export
@@ -515,7 +554,9 @@ Word报告双管线：report_type=gongwen（默认）=通用公文格式，标�
 
 ## `run_report_layout`
 
-专业报告排版：任意内容完整的Word基础稿（可研/经济评价/实施方案/绩效评价/后评价/审查报告等非公文类）→ 专业版式成稿.docx——封面（项目名/报告类型双行、超长均衡折行）+真目录（静态真实页码、可点击跳转）+标题序号归一+正文（仿宋四号/首行2字符/数字千分位）+表格全套规范（表头跨页重复/数据列右对齐/题注黑体居中）；11张E投横向附表自动识别保留并按年份分块续页（数字绝不换行、小计列同宽）。四要素必填：title（报告标题/项目名）/kind（文件类别）/org（编制单位）/date（编制日期）。table_captions 可选（题注清单；表格数≠题注数默认中止，用户明确同意后可 allow_no_caption=true）；外部稿件一级标题形态特殊时传 h1_pattern。默认返回72h下载短链（return_mode="base64" 可回退）。公文类请改用 generate_word_report(report_type=gongwen)。
+专业报告排版：内容完整的 Word 基础稿 → 专业版式成稿（封面、真目录、标题序号归一、正文与表格规范，11 张横向附表自动保留）。title、kind、org、date 四要素必填。公文类请用 generate_word_report(report_type=gongwen)。题注与外部稿件参数见 get_skill_instructions(skill=tool_notes)。
+
+> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
 **入参：**
   - `file_base64` （可选） string
@@ -547,7 +588,9 @@ Word报告双管线：report_type=gongwen（默认）=通用公文格式，标�
 
 ## `skill_op_entry`
 
-运营阶段月度实际数据录入+偏差分析（2026-10-15 新增）：用户告知上月实际经营数据（收入/成本/利息/还本等），AI 调本工具录入并触发偏差分析。同月重复录入=覆盖修正。录入后自动对比预测值（来自项目报表），返回偏差报告+预警+趋势判断。参数：month=月份（YYYY-MM 必填）；revenue=当月收入（万元）；cost=当月成本含利息还本（万元）；interest=其中利息（万元，可选）；principal=其中还本（万元，可选）；other_in=其他流入（万元，可选）；other_out=其他流出（万元，可选）；note=备注（可选）；revenue_items=分项收入数组[{name,qty,price,amount}]（可选——量价分项，未显式给revenue时自动按分项汇总）；cost_items=分项成本数组[{name,amount}]（可选，同上）；receivables/payables/cash_balance=期末应收/应付/现金余额（万，可选——现金低于当月还本付息触发流动性预警）；budget_revenue/budget_cost=月度预算收入/成本（万，可选——年度预算双轨基准）；p_id=项目编号（数字，如 58，必填——用于定位项目报表做对比）；stage=阶段（scheme_stage/contract_stage，默认 contract_stage）。现金流量表自动映射（2026-11-02 固化）：用户传来实际现金流量表（Word/Excel/截图/粘贴文本）时，AI 直接按下表映射后调本工具，无需用户指定字段——「销售商品、提供劳务收到的现金」→revenue；「收到的其他与经营活动有关的现金」→other_in；「购买商品/接受劳务/职工薪酬/各项税费支付的现金」合计→cost；「偿付利息所支付的现金」→interest；「偿还债务所支付的现金」→principal；「分配股利、利润所支付的现金」及投资活动流出等其他流出→other_out；「期末现金及现金等价物余额」→cash_balance。现金流量表天然不含应收应付与预算数（可选字段，缺失不阻塞分析）；实际表为收付实现制，与预测基准（现金口径）天然同口径。数据源统一（2026-11-02）：录入成功后自动同步 E投 网站运营阶段 KPI 表（一处录入两处生效——网站表单页直接可见可结算）；若网站侧同月已有不同值将返回 conflicts 提示，经用户确认后可带 force=1 重录覆盖。
+运营阶段月度实际数据录入并触发偏差分析：传入月份与收入、成本、利息、还本等实际值（万元），自动对比预测值，返回偏差报告与预警；同月重录即覆盖。p_id 必填。现金流量表的字段映射、分项与预算参数见 get_skill_instructions(skill=tool_notes)。
+
+> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
 **入参：**
   - `month` （必填） string
@@ -597,7 +640,9 @@ Word报告双管线：report_type=gongwen（默认）=通用公文格式，标�
 
 ## `skill_op_import`
 
-运营数据Excel批量导入（2026-10-27 P2新增）：用户上传财务月报Excel（.xlsx）一次性导入多月运营数据并触发偏差分析。列名自动识别：月份（必需）+收入/成本/利息/还本/其他流入/其他流出/分红/期末现金/应收/应付/预算收入/预算成本/备注（可选）。同月=覆盖更新。用户说「导入运营数据/批量导月报/上传运营Excel」时调本工具。参数：p_id=项目编号（必填）；file_name=文件名（必填）；file_base64=Excel的base64（必填）；stage=阶段（默认 contract_stage）。
+运营数据 Excel 批量导入：上传财务月报 .xlsx（file_base64），一次导入多月运营数据并触发偏差分析；列名自动识别，同月覆盖。用户说「导入运营数据」时调用。p_id 与 file_name 必填。可识别的列见 get_skill_instructions(skill=tool_notes)。
+
+> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
 **入参：**
   - `p_id` （必填） string
@@ -613,7 +658,9 @@ Word报告双管线：report_type=gongwen（默认）=通用公文格式，标�
 
 ## `skill_op_settle`
 
-运营月度结算（2026-11-02 阶段2·数据源统一）：触发 E投 网站结算——目标指标滚动更新（IRR/NPV 按月重算）+AI判定依据（连续损失跟踪）+运营报表落盘。用户说「结算 X 月」「结账」时调本工具。前置：该月数据已录入（对话/Excel/网站表单均可）。参数：p_id（必填）；month=YYYY-MM（必填）；complete=strict|zero（默认strict——缺行返回清单引导补录；zero=补齐缺行按0结算——驾驶舱未录字段视为0）。结算成功返回该月目标指标（target_irr/npv 等）。
+运营月度结算：触发目标指标滚动更新（IRR/NPV 按月重算）、连续损失判定与运营报表落盘。前提是该月数据已录入；p_id 与 month 必填，complete=strict 时缺行返回补录清单。细则见 get_skill_instructions(skill=tool_notes)。
+
+> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
 **入参：**
   - `p_id` （必填） string
@@ -627,7 +674,9 @@ Word报告双管线：report_type=gongwen（默认）=通用公文格式，标�
 
 ## `skill_op_dashboard`
 
-运营阶段动态监测看板（2026-10-15 新增）：查看项目当前运营状态——已录入月数、收入/成本偏差、趋势判断（改善/稳定/恶化）、预警列表（含连续同向趋势/复合恶化/流动性增强预警）、逐月明细、YTD年度累计口径对比（季节性免疫）、DSCR月度偿债备付率（<1.0严重/1.0~1.2关注）。用户说「看看运营情况」「项目运营怎么样了」时调本工具。数据源统一（2026-11-02）：分析前自动拉取 E投 网站表单已录月度数据合并——网站/对话双通道录入互认，一个月不漏。参数：p_id=项目编号（必填）；stage=阶段（默认 contract_stage）。
+运营阶段动态监测看板：查看项目已录入月数、收支偏差、趋势判断、预警、逐月明细与 DSCR。用户说「看看运营情况」时调用；自动合并网站表单已录数据。p_id 必填。细则见 get_skill_instructions(skill=tool_notes)。
+
+> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
 **入参：**
   - `p_id` （必填） string
