@@ -77,4 +77,4 @@ MCP 管理 → 创建MCP服务 → 脚本部署 → 安装方式选 **http** →
 ## 提醒
 
 - 令牌只在客户端配置里使用，**不要写进任何公开仓库**；
-- 首次使用成品类工具（`fast_calc_excel` / `run_delivery_bundle` / `run_uncertainty` / `estimate_excel` / `estimate_etou_json` / `ppt_extract_data` / `generate_ppt_html` / `permitted_cost_excel`）前，先调用一次 `get_protocol_instructions`（72 小时内有效）。
+- 首次使用成品类工具（`fast_calc_excel` / `run_delivery_bundle` / `run_uncertainty` / `estimate_excel` / `estimate_etou_json` / `ppt_extract_data` / `generate_ppt_html` / `permitted_cost_excel`）前，先调用一次 `get_protocol_instructions`（24 小时内有效）。

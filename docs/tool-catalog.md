@@ -1,6 +1,6 @@
 # 工具契约目录（39 个）
 
-> 快照时间：2026-12-10 · 与生产端点 `tools/list` 实时返回一致（可匿名查看）。
+> 快照时间：2026-12-14（fast_calc_reports 说明与参数表同步；其余工具为 2026-12-10 快照）· 与生产端点 `tools/list` 实时返回一致（可匿名查看）。
 > 2026-12-10 起：各工具说明为要点版，与生产 `tools/list` 一致；字段映射、返回结构、分批与超时等流程性说明移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 > 🔑 = 成品类工具，首次调用前需先执行一次 `get_protocol_instructions`（24 小时内免重复握手）。
 
@@ -33,9 +33,9 @@
 
 ## `fast_calc_reports`
 
-财务测算：五类输入 txt（files）或 intake JSON 进，16 键 JSON 出（11 张报表、指标、IRR/MIRR 诊断、资金缺口）。返回约 50~60KB，被截断时用 tables 分批拉取；数字必须原样引用，禁止自行换算。前置：先读 get_protocol_instructions。intake 用法、表名清单与返回结构见 get_skill_instructions(skill=tool_notes)。
+财务测算：五类输入 txt（files）或 intake JSON 进，16 键 JSON 出（11 张报表、指标、IRR/MIRR 诊断、资金缺口）。返回约 50~120KB，被截断时用 tables 分批拉取；数字必须原样引用，禁止自行换算。前置：先读 get_protocol_instructions。intake 用法、表名清单与返回结构见 get_skill_instructions(skill=tool_notes)。
 
-> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
+> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变（2026-12-14 新增可选参数 `include_monthly`）。
 
 **入参：**
   - `files` （可选） object
@@ -52,6 +52,8 @@
       草稿补丁：与 draft_id 搭配，只传变化字段（dict递归合并，list整体替换）——用户二次测算的最短路径
   - `tables` （可选） string
       可选：分批拉取的表名清单，逗号分隔，带不带.txt均可（如 "revenue_stat,cost_expense_stat"）；合法表名=invest_exp_fundraising/debt_repayment_schedule/cost_expense_stat/revenue_stat/tax_stat/profit_distribution_stat/cash_flow_stat/balance_sheet/project_invest_cash_flow/investor_cash_flow/financial_ratios；返回JSON末位 complete:true=完整，缺失即被截断（重拉或分批）
+  - `include_monthly` （可选） boolean
+      可选，默认 false：true=整包返回时附带 tables._monthly（引擎月度序列内部块，约占整包九成体积，常使返回体超过 1MB 而被客户端截断）；返回结构未记载该块，一般不需要
 
 ---
 
