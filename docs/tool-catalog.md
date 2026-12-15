@@ -1,6 +1,6 @@
 # 工具契约目录（39 个）
 
-> 快照时间：2026-12-15（fast_calc_reports、run_debt_calculator、run_uncertainty、run_bond_review、fast_calc_solve、run_report_layout、draft_manage 说明与参数表同步；其余工具为 2026-12-10 快照）· 与生产端点 `tools/list` 实时返回一致（可匿名查看）。
+> 快照时间：2026-12-15（fast_calc_reports、run_debt_calculator、run_uncertainty、run_bond_review、fast_calc_solve、run_report_layout、draft_manage、run_model_check 说明与参数表同步；其余工具为 2026-12-10 快照）· 与生产端点 `tools/list` 实时返回一致（可匿名查看）。
 > 2026-12-10 起：各工具说明为要点版，与生产 `tools/list` 一致；字段映射、返回结构、分批与超时等流程性说明移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 > 🔑 = 成品类工具，首次调用前需先执行一次 `get_protocol_instructions`（24 小时内免重复握手）。
 
@@ -54,6 +54,10 @@
       可选：分批拉取的表名清单，逗号分隔，带不带.txt均可（如 "revenue_stat,cost_expense_stat"）；合法表名=invest_exp_fundraising/debt_repayment_schedule/cost_expense_stat/revenue_stat/tax_stat/profit_distribution_stat/cash_flow_stat/balance_sheet/project_invest_cash_flow/investor_cash_flow/financial_ratios；返回JSON末位 complete:true=完整，缺失即被截断（重拉或分批）
   - `include_monthly` （可选） boolean
       可选，默认 false：true=整包返回时附带 tables._monthly（引擎月度序列内部块，约占整包九成体积，常使返回体超过 1MB 而被客户端截断）；返回结构未记载该块，一般不需要
+  - `p_id` （可选） string
+      E投项目号（纯数字，与 files/intake/draft_id 二选一）：服务端按登录身份直读平台归档五类输入（协议总则 p_id 直连）
+  - `stage` （可选） string · 枚举: scheme_stage / contract_stage / operating_stage
+      配合 p_id：默认 scheme_stage
 
 ---
 
@@ -76,6 +80,10 @@
       成品文件名（可选，缺省自动生成）
   - `return_mode` （可选） string · 枚举: base64 / url
       交付方式：默认 url（72h短链）；base64 可回退（超过10万字符自动降级短链防客户端截断）
+  - `p_id` （可选） string
+      E投项目号（纯数字，与 files/intake/draft_id 二选一）：服务端按登录身份直读平台归档五类输入（协议总则 p_id 直连）
+  - `stage` （可选） string · 枚举: scheme_stage / contract_stage / operating_stage
+      配合 p_id：默认 scheme_stage
 
 ---
 
@@ -98,6 +106,14 @@
       敏感性分析 quick 模式（默认 true≈20s；false=完整模式1-3分钟，慎用）
   - `file_name` （可选） string
       可选：Word报告成品文件名（仅 report 提供、bundle 含 Word 时生效；其余件名自动生成）
+  - `date` （可选） string
+      编制日期如 2026-11（Word 生效时可选，缺省=当月）
+  - `org` （可选） string
+      编制单位（封面四要素；report 提供即 bundle 含 Word 时必传——禁止臆测，须向用户确认）
+  - `p_id` （可选） string
+      E投项目号（纯数字，与 files/draft_id 二选一）：服务端按登录身份直读平台归档五类输入（协议总则 p_id 直连）
+  - `stage` （可选） string · 枚举: scheme_stage / contract_stage / operating_stage
+      配合 p_id：默认 scheme_stage
 
 ---
 
@@ -150,6 +166,10 @@
   - `file_name` （可选） string
   - `return_mode` （可选） string · 枚举: base64 / url
       成品交付方式：默认 url——返回72h下载短链（file.url），防大文件撑爆上下文；base64 可回退
+  - `date` （可选） string
+      编制日期如 2026-11 或 2026年11月（feasibility/econ/national 出稿可选，缺省=当月）
+  - `org` （可选） string
+      编制单位（封面四要素；feasibility/econ/national 出稿必传——禁止臆测，须向用户确认后传入）
 
 ---
 
@@ -283,12 +303,14 @@
       快速模式：跳过情景与蒙特卡洛，敏感性粗网格（单因素5点/双因素5×5）+总报告，实测约45秒（大型项目，小项目更快）；需要精细网格与蒙特卡洛时走完整分析（1-3分钟）并加大客户端超时
   - `factors` （可选） string
       逗号分隔敏感性因子（可选）：F1建设投资、F2运营收入、F3经营成本、F4贷款利率、F5中大修投资——编号（F1）、标准中文名（建设投资）或两者连写（F1建设投资）均可，也接受常用别名（投资/收入/成本/利率/大修）
+  - `client_timeout` （可选） integer
+      客户端工具调用超时上限（秒，120~600，如 WorkBuddy 最高600）：声明后网关自适应子进程超时（预留20s安全边）并据此编排预算与降级；不声明按 280s
 
 ---
 
 ## `run_model_check`
 
-财务模型审计（深度版四合一）：输入三选一，input_path/reports_path 传本人工作区路径（先把 txt 落盘，不要全文内联）、input 传五类 txt、p_id(+stage) 或 draft_id；以全寿命财务模型重算结果为真值，输出逐行差异、双粒度指标对比、勾稽体检与综合评价。平台会话请直接以本工具名调用，不要经 tool_call 包装器代调。约 5~15 秒，50 积分。
+财务模型审计（深度版四合一）：输入三选一，input_path/reports_path 传本人工作区路径（先把 txt 落盘，不要全文内联）、input 传五类 txt、p_id(+stage) 或 draft_id（files/intake 草稿均可）；以全寿命财务模型重算结果为真值，输出逐行差异（需传 reports）、双粒度指标对比、勾稽体检78项（未传 reports 时按本次重算报表体检）与综合评价。平台会话请直接以本工具名调用，不要经 tool_call 包装器代调。约 5~15 秒，50 积分。
 
 > 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
@@ -298,11 +320,15 @@
   - `p_id` （可选） string
       E投项目号（纯数字，与 input/draft_id 三选一）
   - `draft_id` （可选） string
-      本人 files 草稿ID（曾调用 fast_calc 系工具自动保存，30天滚动有效，draft_manage 可查）：直接复用五类输入，与 input/p_id 三选一
+      本人测算草稿ID（files 草稿或 intake 草稿均可：fast_calc 系工具返回的 draft_id、intake 调用返回的 draft.id；30天滚动有效；files 草稿可在 draft_manage 查到）：直接复用五类输入，与 input/p_id 三选一
   - `stage` （可选） string · 枚举: scheme_stage / contract_stage / operating_stage
       默认 scheme_stage
   - `reports` （可选） object
       可选比对基准：你的模型报表（E投标准11张格式，可子集），与引擎重算真值逐行比对；不能单独作为输入
+  - `input_path` （可选） string
+      平台会话（网站/桌面端）专用：本人工作区 user_workspace 下存放五类输入txt的目录或文件路径（相对路径，或会话内看到的路径均可），服务端按你的登录身份读取。先把五个txt落盘、只传路径，不要把全文内联进 input；与 input/p_id/draft_id 四选一
+  - `reports_path` （可选） string
+      平台会话（网站/桌面端）专用：本人工作区 user_workspace 下存放你的模型报表txt（E投标准11张格式，可子集）的目录或文件路径，服务端按登录身份读取；与 reports 等价、二选一
 
 ---
 
