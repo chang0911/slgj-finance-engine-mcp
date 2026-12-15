@@ -1,6 +1,6 @@
 # 工具契约目录（39 个）
 
-> 快照时间：2026-12-14（fast_calc_reports 说明与参数表同步；其余工具为 2026-12-10 快照）· 与生产端点 `tools/list` 实时返回一致（可匿名查看）。
+> 快照时间：2026-12-15（fast_calc_reports、run_debt_calculator、run_uncertainty、run_bond_review、fast_calc_solve、run_report_layout、draft_manage 说明与参数表同步；其余工具为 2026-12-10 快照）· 与生产端点 `tools/list` 实时返回一致（可匿名查看）。
 > 2026-12-10 起：各工具说明为要点版，与生产 `tools/list` 一致；字段映射、返回结构、分批与超时等流程性说明移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 > 🔑 = 成品类工具，首次调用前需先执行一次 `get_protocol_instructions`（24 小时内免重复握手）。
 
@@ -265,7 +265,7 @@
 
 ## `run_uncertainty` 🔑
 
-不确定性分析：敏感性、情景、蒙特卡洛与总报告（引擎精算）。输入二选一：p_id 定位平台项目，或 files 直传五类 txt。全模式约 1~6 分钟，建议声明 client_timeout；quick=true 约 45~90 秒。前置：先读 get_protocol_instructions。参数与耗时说明见 get_skill_instructions(skill=tool_notes)。
+不确定性分析：敏感性、情景、蒙特卡洛与总报告（引擎精算）。输入二选一：p_id 定位平台项目，或 files 直传五类 txt。全模式约 1~6 分钟，建议声明 client_timeout；quick=true 约 45~90 秒。前置：先读 get_protocol_instructions。敏感性因素 factors 可写 F1–F5、标准中文名，或「F1建设投资」这类编号＋名称，逗号分隔。参数与耗时说明见 get_skill_instructions(skill=tool_notes)。
 
 > 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
@@ -280,9 +280,9 @@
   - `range` （可选） number
       因子扰动幅度%，5~60，默认20；模板要求±5%与±10%两档时，请分别以 range=5、range=10 调用两次
   - `quick` （可选） boolean
-      快速模式：跳过情景与蒙特卡洛，敏感性粗网格（单因素5点/双因素9×9）+总报告，实测约20~25秒，客户端超时30秒可用；需要精细网格（9点/21×21）与蒙特卡洛时走完整分析（1-3分钟）并加大客户端超时
+      快速模式：跳过情景与蒙特卡洛，敏感性粗网格（单因素5点/双因素5×5）+总报告，实测约45秒（大型项目，小项目更快）；需要精细网格与蒙特卡洛时走完整分析（1-3分钟）并加大客户端超时
   - `factors` （可选） string
-      逗号分隔敏感性因子名单（可选）
+      逗号分隔敏感性因子（可选）：F1建设投资、F2运营收入、F3经营成本、F4贷款利率、F5中大修投资——编号（F1）、标准中文名（建设投资）或两者连写（F1建设投资）均可，也接受常用别名（投资/收入/成本/利率/大修）
 
 ---
 
@@ -390,7 +390,7 @@
 
 ## `fast_calc_solve`
 
-指标反算（秒级）：给定五类输入与目标指标值，反推收入、成本或建设投资的整体调整幅度。建议先用 fast_calc_reports 查基准值；无解或触及边界时如实告知并建议换杠杆。杠杆、目标取值与返回语义见 get_skill_instructions(skill=tool_notes)。
+指标反算（秒级）：给定五类输入与目标指标值，反推收入、成本或建设投资的整体调整幅度。必传：files（五类输入txt全文）或 draft_id 二选一，另传 knob/target/goal。建议先用 fast_calc_reports 查基准值；无解或触及边界时如实告知并建议换杠杆。杠杆、目标取值与返回语义见 get_skill_instructions(skill=tool_notes)。
 
 > 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
@@ -435,7 +435,7 @@
 
 ## `run_debt_calculator`
 
-借款还本付息计算器：单笔或多笔借款的逐期还本付息计划，支持十一种还款方式、分段还款与分段利率、宽限期、罚息。默认月对月口径，可选银行算息到日。输出月度明细与年度汇总，单位万元；只需年度汇总可传 yearly_only。还款方式取值见 get_skill_instructions(skill=tool_notes)。
+借款还本付息计算器：单笔或多笔借款的逐期还本付息计划，支持十一种还款方式、分段还款与分段利率、宽限期、罚息。默认月对月口径，可选银行算息到日。输出月度明细与年度汇总，单位万元；只需年度汇总可传 yearly_only。硬约束：repay_type 须为十一种方式的全称之一；分段利率（rate 数组）只支持按月等额本息/按月等额本金/先息后本/到期一次还本付息/自由计划，且不能与分段方式（repay_type 数组）同时使用——分段方式时 rate 只能是单一数值；分段方式各段月数之和须等于 term_months。还款方式全称与分段写法见 get_skill_instructions(skill=tool_notes)。
 
 > 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
@@ -451,7 +451,7 @@
 
 ## `run_bond_review` 🔑
 
-专项债融资收益平衡精算：输出覆盖倍数、分年平衡表、累计结余最低点与风险提示。批次要素（金额、发行年份、期限、利率、还本方式、资金用途）必须先向用户确认后传入，缺项反问。覆盖倍数为脚本精算，数字一律引用返回原文、禁止心算。五模块审查流程见 get_skill_instructions(skill=bond_review)，参数与调整项见 tool_notes。
+专项债融资收益平衡精算：输出覆盖倍数、分年平衡表、累计结余最低点与风险提示。必传两组参数：①bonds 批次（金额、发行年份、期限、利率、还本方式、资金用途，先向用户确认，缺项反问）；②项目数据二选一——input（完整五类输入txt，推荐）或 reports（E投原生导出报表txt，至少四张：profit_distribution_stat/cost_expense_stat/revenue_stat/debt_repayment_schedule）；只传 bonds 会被拒。覆盖倍数为脚本精算，数字一律引用返回原文、禁止心算。五模块审查流程见 get_skill_instructions(skill=bond_review)，参数与调整项见 tool_notes。
 
 > 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
@@ -459,9 +459,9 @@
   - `bonds` （必填） array
       专项债批次数组，每批 {name, amount(万元), issue_year, term(年), rate(小数如0.029), repayment: bullet到期一次还本|equal分年等额, grace(宽限期年,可选), use: debt(默认)|capital}
   - `input` （可选） object
-      完整五类输入txt {文件名:全文}（推荐，平台引擎直算标准11张报表，与平台分析同源同口径）
+      必传二者之一（与 reports 二选一，缺一即拒）：完整五类输入txt {文件名:全文}，文件名须为 project_basic_info.txt/construction_data.txt/revenue_data.txt/cost_data.txt/financing_data.txt（推荐，平台引擎直算标准11张报表，与平台分析同源同口径）
   - `reports` （可选） object
-      E投原生导出报表txt（至少四张：profit_distribution_stat / cost_expense_stat / revenue_stat / debt_repayment_schedule，全量11张亦可，自行拼装的表会被拦）
+      必传二者之一（与 input 二选一，缺一即拒）：{报表名: 全文}，E投原生导出报表txt（至少四张：profit_distribution_stat/cost_expense_stat/revenue_stat/debt_repayment_schedule，全量11张亦可，自行拼装的表会被拦）
   - `market_loan_from_reports` （可选） boolean
       组合融资：从还本付息表计入市场化融资本息（须确认报表贷款未重复包含申报的专项债批次）
   - `adjust` （可选） object
@@ -522,7 +522,7 @@
 
 ## `draft_manage`
 
-输入草稿管理：测算类工具成功后自动保存输入草稿并返回 draft_id（30 天有效，使用自动续期）。list 列出、delete 删除、export 打包导出；下次测算只需 draft_id 加变化的文件。
+输入草稿管理：测算类工具成功后自动保存输入草稿并返回 draft_id（30 天有效，使用自动续期）。list 列出、delete 删除（须传 draft_id）、export 打包导出（不传 draft_id 即导出全部）；下次测算只需 draft_id 加变化的文件。
 
 > 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
@@ -556,7 +556,7 @@
 
 ## `run_report_layout`
 
-专业报告排版：内容完整的 Word 基础稿 → 专业版式成稿（封面、真目录、标题序号归一、正文与表格规范，11 张横向附表自动保留）。title、kind、org、date 四要素必填。公文类请用 generate_word_report(report_type=gongwen)。题注与外部稿件参数见 get_skill_instructions(skill=tool_notes)。
+专业报告排版：内容完整的 Word 基础稿 → 专业版式成稿（封面、真目录、标题序号归一、正文与表格规范，11 张横向附表自动保留）。title、kind、org、date 四要素必填；基础稿用 file_base64 或 file_url 传入，二者必填其一。公文类请用 generate_word_report(report_type=gongwen)。题注与外部稿件参数见 get_skill_instructions(skill=tool_notes)。
 
 > 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 
