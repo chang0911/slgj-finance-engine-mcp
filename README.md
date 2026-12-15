@@ -119,6 +119,9 @@
 | Cursor · VS Code (Copilot) · Cline | mcp.json（`url` + `headers`） |
 | Cherry Studio · DeepChat · 5ire 等 | 表单填 URL + 鉴权头 |
 | CodeBuddy · 通义灵码 / Qoder · WorkBuddy | MCP 扩展 / 官方连接器（已上架） |
+| 千问办公（通义） | 官方连接器「丝路E投财务测算」（Server Key `slgj-eitou`，已上架可安装） |
+
+> 已安装官方连接器（WorkBuddy「丝路e投财务模型引擎」/ 千问办公「丝路E投财务测算」）的客户端不必再手动添加服务器——两者指向同一服务（https://www.slgj.cn/skills-api/api/v1/mcp），同时安装会出现重复工具。
 
 完整接入说明（令牌规则、握手流程、报错对照、计费）：**[docs/onboarding.md](docs/onboarding.md)**
 
