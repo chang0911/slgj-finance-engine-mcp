@@ -9,7 +9,7 @@
 [![MCP](https://img.shields.io/badge/MCP-Remote%20Server-0f8a4d)](https://modelcontextprotocol.io)
 [![Protocol](https://img.shields.io/badge/protocol-streamableHttp-blue)]()
 [![Auth](https://img.shields.io/badge/auth-Bearer%20Token-orange)]()
-[![Tools](https://img.shields.io/badge/tools-39-9333ea)]()
+[![Tools](https://img.shields.io/badge/tools-40-9333ea)]()
 
 [官网](https://www.slgj.cn) · [用户接入说明](docs/onboarding.md) · [工具契约目录](docs/tool-catalog.md) · [令牌获取](https://www.slgj.cn/#/payment/mcp_access)
 
@@ -23,7 +23,7 @@
 
 **English**: A full-life financial modeling engine for investment projects. Feed five input files (basic info / construction investment / revenue / cost / financing) and get 11 native financial statements plus IRR/MIRR/NPV indicators, a 12-sheet formula Excel, a financial dashboard, and Word reports (feasibility study / economic evaluation / national economic evaluation) — with a 78-item consistency check, a 16-item revenue/expense review, and second-level goal-seeking. Uniquely supports exact modeling of arbitrary-month cash flows (non-full-year, non-January start) with dual annual/monthly indicator sets. All numbers are computed by the engine; the AI only narrates.
 
-## 核心能力 | Tools (39)
+## 核心能力 | Tools (40)
 
 > 🔑 = 首次调用前需先执行一次 `get_protocol_instructions`（24 小时内免重复握手）。完整参数契约见 [docs/tool-catalog.md](docs/tool-catalog.md)，或匿名 `tools/list` 实时查看。
 
@@ -59,6 +59,7 @@
 | | `bid_draft_get` / `bid_check_chapter` | 读草稿（断点续作）；章节覆盖校验（评分标准逐项 + 否决项清单），100 积分 |
 | 联网 | `tavily_search` | 联网搜索：政策法规 / 行业数据 / 市场行情 / 新闻动态，10 积分/次 |
 | | `web_fetch` | 网页抓取：读取任意 URL 的纯文本（最大 30KB） |
+| | `web_read_full` | 网页完整读取：抓取指定网址的正文全文（Markdown），`web_fetch` 只拿到标题、内容被截断或读不到正文时改用，2 积分/次 |
 | 运营阶段 | `skill_op_entry` / `skill_op_import` | 运营月度实际数据录入（对话 / Excel 批量导入）+ 偏差分析 |
 | | `skill_op_settle` / `skill_op_dashboard` | 运营月度结算（指标滚动重算）+ 动态监测看板（趋势 / 预警） |
 | 用量与反馈 | `query_usage` | 查询自己当月调用量 / 流量 / 耗时统计 |
@@ -95,7 +96,7 @@
 - 鉴权：请求头 Authorization: Bearer <我的令牌>（令牌我稍后提供，若你已看到请直接用）
 
 请按你所在环境自行选择接入方式（写入 mcp.json / claude mcp add / MCP 设置界面添加均可），
-连接后调用 tools/list 验证（应返回 39 个工具），再调用一次 get_protocol_instructions 阅读
+连接后调用 tools/list 验证（应返回 40 个工具），再调用一次 get_protocol_instructions 阅读
 接入总则（24 小时内免重复）。完成后告诉我已接入的工具数量，然后等我发项目数据开始测算。
 ```
 
@@ -127,7 +128,7 @@
 
 ## 配额与合规 | Quota & Compliance
 
-- 按次积分计费：联网搜索 10 积分/次 · 轻量查询 20 积分/次 · 指标反算与模型体检 50 积分/次 · 快速测算 100 积分/次 · 报告生成 200 积分/次（协议/说明类工具免费）；新注册用户赠送 1000 积分（30 天有效）；全部调用计量与审计，执行失败自动退款
+- 按次积分计费：联网搜索 10 积分/次 · 网页完整读取（`web_read_full`）2 积分/次 · 轻量查询 20 积分/次 · 指标反算与模型体检 50 积分/次 · 快速测算 100 积分/次 · 报告生成 200 积分/次（协议/说明类工具免费）；新注册用户赠送 1000 积分（30 天有效）；全部调用计量与审计，执行失败自动退款
 - 免责：测算结果基于用户输入与现行财税口径，仅供参考，不构成投资承诺
 - 数据隔离：用户项目数据互不可见；`files` 直传为无状态计算，平台不留存输入数据
 - 成品短链 72 小时有效；令牌仅存于客户端本机，可随时在平台吊销
