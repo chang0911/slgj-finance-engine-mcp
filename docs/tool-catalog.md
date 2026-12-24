@@ -1,6 +1,6 @@
 # 工具契约目录（40 个）
 
-> 快照时间：2026-12-24（新增 web_read_full 小节，说明与参数取自当日生产 `tools/list`；2026-12-15 同步 fast_calc_reports、run_debt_calculator、run_uncertainty、run_bond_review、fast_calc_solve、run_report_layout、draft_manage、run_model_check 说明与参数表；其余工具为 2026-12-10 快照）· 与生产端点 `tools/list` 实时返回一致（可匿名查看）。
+> 快照时间：2026-12-24（新增 web_read_full 小节，说明与参数取自当日生产 `tools/list`，当晚按线上新说明更新；2026-12-15 同步 fast_calc_reports、run_debt_calculator、run_uncertainty、run_bond_review、fast_calc_solve、run_report_layout、draft_manage、run_model_check 说明与参数表；其余工具为 2026-12-10 快照）· 与生产端点 `tools/list` 实时返回一致（可匿名查看）。
 > 2026-12-10 起：各工具说明为要点版，与生产 `tools/list` 一致；字段映射、返回结构、分批与超时等流程性说明移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 > 🔑 = 成品类工具，首次调用前需先执行一次 `get_protocol_instructions`（24 小时内免重复握手）。
 
@@ -406,9 +406,7 @@
 
 ## `web_read_full`
 
-网页完整读取：抓取指定网址的正文全文（Markdown）。当 web_fetch 或 web_read 只拿到标题、内容被截断、或读不到正文时（常见于微信公众号等脚本很重的页面）改用本工具。按次扣积分，读取失败不扣。
-
-> 说明：上面一段是生产 `tools/list` 的原文；其中提到的 `web_read` 并不是本服务的工具（现共 40 个，没有这个名称）。`web_fetch` 只拿到标题、内容被截断或读不到正文时，直接改用本工具。
+网页完整读取：抓取指定网址的正文全文（Markdown）。当网页抓取工具只拿到标题、内容被截断、或读不到正文时（常见于微信公众号等脚本很重的页面）改用本工具。按次扣积分，读取失败不扣。
 
 **入参：**
   - `url` （必填） string · 完整的 http/https 网页地址（必填）
