@@ -1,6 +1,6 @@
-# 工具契约目录（40 个）
+# 工具契约目录（39 个）
 
-> 快照时间：2026-12-24（新增 web_read_full 小节，说明与参数取自当日生产 `tools/list`，当晚按线上新说明更新；2026-12-15 同步 fast_calc_reports、run_debt_calculator、run_uncertainty、run_bond_review、fast_calc_solve、run_report_layout、draft_manage、run_model_check 说明与参数表；其余工具为 2026-12-10 快照）· 与生产端点 `tools/list` 实时返回一致（可匿名查看）。
+> 快照时间：2026-12-27（移除一个从未实现的工具小节：线上只有声明、调用恒返回「未知工具」，已随当日安全加固下线，线上 39 个；2026-12-24 新增 web_read_full 小节，说明与参数取自当日生产 `tools/list`，当晚按线上新说明更新；2026-12-15 同步 fast_calc_reports、run_debt_calculator、run_uncertainty、run_bond_review、fast_calc_solve、run_report_layout、draft_manage、run_model_check 说明与参数表；其余工具为 2026-12-10 快照）· 与生产端点 `tools/list` 实时返回一致（可匿名查看）。
 > 2026-12-10 起：各工具说明为要点版，与生产 `tools/list` 一致；字段映射、返回结构、分批与超时等流程性说明移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 > 🔑 = 成品类工具，首次调用前需先执行一次 `get_protocol_instructions`（24 小时内免重复握手）。
 
@@ -690,22 +690,6 @@
       Excel文件base64（≤15MB）
   - `stage` （可选） string · 枚举: scheme_stage / contract_stage
       阶段（默认 contract_stage）
-
----
-
-## `skill_op_settle`
-
-运营月度结算：触发目标指标滚动更新（IRR/NPV 按月重算）、连续损失判定与运营报表落盘。前提是该月数据已录入；p_id 与 month 必填，complete=strict 时缺行返回补录清单。细则见 get_skill_instructions(skill=tool_notes)。
-
-> 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
-
-**入参：**
-  - `p_id` （必填） string
-      E投项目编号（纯数字）
-  - `month` （必填） string
-      结算月份 YYYY-MM
-  - `complete` （可选） string · 枚举: strict / zero
-      strict=缺行引导补录（默认）；zero=缺行按0结算
 
 ---
 

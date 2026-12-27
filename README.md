@@ -9,7 +9,7 @@
 [![MCP](https://img.shields.io/badge/MCP-Remote%20Server-0f8a4d)](https://modelcontextprotocol.io)
 [![Protocol](https://img.shields.io/badge/protocol-streamableHttp-blue)]()
 [![Auth](https://img.shields.io/badge/auth-Bearer%20Token-orange)]()
-[![Tools](https://img.shields.io/badge/tools-40-9333ea)]()
+[![Tools](https://img.shields.io/badge/tools-39-9333ea)]()
 
 [官网](https://www.slgj.cn) · [用户接入说明](docs/onboarding.md) · [工具契约目录](docs/tool-catalog.md) · [令牌获取](https://www.slgj.cn/#/payment/mcp_access)
 
@@ -23,7 +23,7 @@
 
 **English**: A full-life financial modeling engine for investment projects. Feed five input files (basic info / construction investment / revenue / cost / financing) and get 11 native financial statements plus IRR/MIRR/NPV indicators, a 12-sheet formula Excel, a financial dashboard, and Word reports (feasibility study / economic evaluation / national economic evaluation) — with a 78-item consistency check, a 16-item revenue/expense review, and second-level goal-seeking. Uniquely supports exact modeling of arbitrary-month cash flows (non-full-year, non-January start) with dual annual/monthly indicator sets. All numbers are computed by the engine; the AI only narrates.
 
-## 核心能力 | Tools (40)
+## 核心能力 | Tools (39)
 
 > 🔑 = 首次调用前需先执行一次 `get_protocol_instructions`（24 小时内免重复握手）。完整参数契约见 [docs/tool-catalog.md](docs/tool-catalog.md)，或匿名 `tools/list` 实时查看。
 
@@ -61,7 +61,7 @@
 | | `web_fetch` | 网页抓取：读取任意 URL 的纯文本（最大 30KB） |
 | | `web_read_full` | 网页完整读取：抓取指定网址的正文全文（Markdown），`web_fetch` 只拿到标题、内容被截断或读不到正文时改用，2 积分/次 |
 | 运营阶段 | `skill_op_entry` / `skill_op_import` | 运营月度实际数据录入（对话 / Excel 批量导入）+ 偏差分析 |
-| | `skill_op_settle` / `skill_op_dashboard` | 运营月度结算（指标滚动重算）+ 动态监测看板（趋势 / 预警） |
+| | `skill_op_dashboard` | 运营动态监测看板：趋势 / 预警 / DSCR |
 | 用量与反馈 | `query_usage` | 查询自己当月调用量 / 流量 / 耗时统计 |
 | | `submit_feedback` | 用户反馈直达平台 |
 | | `draft_manage` | 输入草稿列表 / 删除 / 导出（30 天滚动有效，数据可控） |
@@ -96,7 +96,7 @@
 - 鉴权：请求头 Authorization: Bearer <我的令牌>（令牌我稍后提供，若你已看到请直接用）
 
 请按你所在环境自行选择接入方式（写入 mcp.json / claude mcp add / MCP 设置界面添加均可），
-连接后调用 tools/list 验证（应返回 40 个工具），再调用一次 get_protocol_instructions 阅读
+连接后调用 tools/list 验证（应返回 39 个工具），再调用一次 get_protocol_instructions 阅读
 接入总则（24 小时内免重复）。完成后告诉我已接入的工具数量，然后等我发项目数据开始测算。
 ```
 
