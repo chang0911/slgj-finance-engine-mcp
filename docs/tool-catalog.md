@@ -1,6 +1,6 @@
 # 工具契约目录（39 个）
 
-> 快照时间：2026-12-27（移除一个从未实现的工具小节：线上只有声明、调用恒返回「未知工具」，已随当日安全加固下线，线上 39 个；同日 run_revenue_review 说明同步线上新文案，明写必传二者之一；2026-12-24 新增 web_read_full 小节，说明与参数取自当日生产 `tools/list`，当晚按线上新说明更新；2026-12-15 同步 fast_calc_reports、run_debt_calculator、run_uncertainty、run_bond_review、fast_calc_solve、run_report_layout、draft_manage、run_model_check 说明与参数表；其余工具为 2026-12-10 快照）· 与生产端点 `tools/list` 实时返回一致（可匿名查看）。
+> 快照时间：2026-12-27（同日晚 fast_calc_solve 反算语义更新为命中目标值、want 改为方向提示；移除一个从未实现的工具小节：线上只有声明、调用恒返回「未知工具」，已随当日安全加固下线，线上 39 个；同日 run_revenue_review 说明同步线上新文案，明写必传二者之一；2026-12-24 新增 web_read_full 小节，说明与参数取自当日生产 `tools/list`，当晚按线上新说明更新；2026-12-15 同步 fast_calc_reports、run_debt_calculator、run_uncertainty、run_bond_review、fast_calc_solve、run_report_layout、draft_manage、run_model_check 说明与参数表；其余工具为 2026-12-10 快照）· 与生产端点 `tools/list` 实时返回一致（可匿名查看）。
 > 2026-12-10 起：各工具说明为要点版，与生产 `tools/list` 一致；字段映射、返回结构、分批与超时等流程性说明移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 > 🔑 = 成品类工具，首次调用前需先执行一次 `get_protocol_instructions`（24 小时内免重复握手）。
 
@@ -428,6 +428,8 @@
 指标反算（秒级）：给定五类输入与目标指标值，反推收入、成本或建设投资的整体调整幅度。必传：files（五类输入txt全文）或 draft_id 二选一，另传 knob/target/goal。建议先用 fast_calc_reports 查基准值；无解或触及边界时如实告知并建议换杠杆。杠杆、目标取值与返回语义见 get_skill_instructions(skill=tool_notes)。
 
 > 原完整说明（字段映射、返回结构、分批与超时等流程性说明）已移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
+>
+> 2026-12-27 语义更新：反算命中目标值而非满足门槛。当前值无论高于还是低于目标，都会算出正好落到目标值的调整幅度（如 资本金税后IRR 12% 对目标 9%，会算出收入降多少正好落到 9%，可用于判断安全边际）；只有当前值已等于目标才返回 `nochange`。返回里 `want_requested` 为请求方向、`want` 为实际方向、`from_side`（above/below）为当前值在目标的哪一侧；方向与请求相反时 `note` 附「反向」说明。
 
 **入参：**
   - `files` （必填，或改传 draft_id） object
@@ -441,7 +443,7 @@
   - `goal` （必填） number
       目标值（IRR与回收期同报表原生口径：%/月）
   - `want` （可选） string · 枚举: down / up
-      降至目标（默认）/升至目标
+      方向提示（可省略）：down=降到目标 / up=升到目标；实际方向按当前值与目标的高低自动确定
 
 **调用示例（files 正确传法）：**
 
