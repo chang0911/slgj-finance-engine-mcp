@@ -1,6 +1,6 @@
 # 工具契约目录（39 个）
 
-> 快照时间：2026-12-27（移除一个从未实现的工具小节：线上只有声明、调用恒返回「未知工具」，已随当日安全加固下线，线上 39 个；2026-12-24 新增 web_read_full 小节，说明与参数取自当日生产 `tools/list`，当晚按线上新说明更新；2026-12-15 同步 fast_calc_reports、run_debt_calculator、run_uncertainty、run_bond_review、fast_calc_solve、run_report_layout、draft_manage、run_model_check 说明与参数表；其余工具为 2026-12-10 快照）· 与生产端点 `tools/list` 实时返回一致（可匿名查看）。
+> 快照时间：2026-12-27（移除一个从未实现的工具小节：线上只有声明、调用恒返回「未知工具」，已随当日安全加固下线，线上 39 个；同日 run_revenue_review 说明同步线上新文案，明写必传二者之一；2026-12-24 新增 web_read_full 小节，说明与参数取自当日生产 `tools/list`，当晚按线上新说明更新；2026-12-15 同步 fast_calc_reports、run_debt_calculator、run_uncertainty、run_bond_review、fast_calc_solve、run_report_layout、draft_manage、run_model_check 说明与参数表；其余工具为 2026-12-10 快照）· 与生产端点 `tools/list` 实时返回一致（可匿名查看）。
 > 2026-12-10 起：各工具说明为要点版，与生产 `tools/list` 一致；字段映射、返回结构、分批与超时等流程性说明移至按需模板 `get_skill_instructions(skill=tool_notes)`；参数表未变。
 > 🔑 = 成品类工具，首次调用前需先执行一次 `get_protocol_instructions`（24 小时内免重复握手）。
 
@@ -368,7 +368,7 @@
 
 ## `run_revenue_review`
 
-收入费用合理性审查：R收入(5项)/C费用(6项)/X交叉(5项)共16项，🔴明显不合理/🟡需关注/🟢正常/ℹ️数值输出待联网对标（需benchmark/地方定价的项已给测算数值与判定阈值，宿主AI联网比对后可自行定级）。双输入：p_id(+stage) 或 reports 对象（无平台项目号时可先 fast_calc_reports 生成11张表再传入）。
+收入费用合理性审查：R收入(5项)/C费用(6项)/X交叉(5项)共16项，🔴明显不合理/🟡需关注/🟢正常/ℹ️数值输出待联网对标（需benchmark/地方定价的项已给测算数值与判定阈值，宿主AI联网比对后可自行定级）。必传二者之一（缺一即拒）：p_id(+stage) 按平台项目号定位自己的项目，或 reports 对象（无平台项目号时可先 fast_calc_reports 生成11张表再传入）。
 
 **入参：**
   - `p_id` （可选） string
